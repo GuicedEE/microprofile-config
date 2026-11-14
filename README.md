@@ -15,6 +15,8 @@ Built on [SmallRye Config](https://smallrye.io/smallrye-config/) · [MicroProfil
 
 ## 📦 Installation
 
+Configuration is an opt-in integration. `com.guicedee:inject` does not depend on this module, `config-core`, or the MicroProfile Config API. Add the dependency below only to applications that need MicroProfile Config; its configurator, startup task and Guice bindings are discovered through the existing client lifecycle SPIs. Providers are registered for both JPMS and `META-INF/services` launches.
+
 ```xml
 <dependency>
   <groupId>com.guicedee.microprofile</groupId>
@@ -26,9 +28,25 @@ Built on [SmallRye Config](https://smallrye.io/smallrye-config/) · [MicroProfil
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee.microprofile:config:2.4.1")
+implementation("com.guicedee.microprofile:config:2.5.1")
 ```
 </details>
+
+For JPMS applications, also declare `requires com.guicedee.microprofile.config;`.
+
+### SPI-only application discovery
+
+With `GUICEDEE_DISCOVERY_MODE=spi`, register classes containing `@ConfigProperty` fields through the client-owned `IGuiceDiscovery` SPI:
+
+```java
+public final class ApplicationDiscovery implements IGuiceDiscovery<ApplicationDiscovery> {
+    public Collection<Class<?>> classes() { return List.of(ApplicationSettings.class); }
+}
+```
+
+Register the provider in `module-info.java` (`provides com.guicedee.client.services.IGuiceDiscovery with my.app.ApplicationDiscovery;`) and `META-INF/services/com.guicedee.client.services.IGuiceDiscovery`. Open the injected classes' packages to `com.google.guice` as usual.
+
+Config field discovery then uses registered classes; default property resources are loaded directly through the application classloader, without creating ClassGraph. Profile files remain paired with their own base resource, including resources in JARs. Custom `ConfigSource` and `Converter` implementations retain their standard MicroProfile service registrations. The default `scan` mode continues to support annotation discovery and ClassGraph-backed resource lookup.
 
 ## ✨ Features
 

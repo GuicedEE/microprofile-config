@@ -2,6 +2,7 @@ package com.guicedee.microprofile.config.implementations;
 
 import com.guicedee.client.services.IGuiceConfig;
 import com.guicedee.client.services.lifecycle.IGuiceConfigurator;
+import com.guicedee.client.utils.Discovery;
 
 /**
  * Enables classpath, annotation, and member scanning required for
@@ -18,6 +19,7 @@ public class ScanConfig implements IGuiceConfigurator<ScanConfig>
     @Override
     public IGuiceConfig<?> configure(IGuiceConfig<?> config)
     {
+        if (Discovery.isSpiOnly()) return config;
         config.setClasspathScanning(true)
               .setAnnotationScanning(true)
               .setFieldScanning(true)
