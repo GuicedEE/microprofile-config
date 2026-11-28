@@ -1,7 +1,7 @@
 # GuicedEE MicroProfile Config
 
 [![Build](https://github.com/GuicedEE/microprofile-config/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/Guiced-MicroProfileConfig/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee.microprofile/config)](https://central.sonatype.com/artifact/com.guicedee.microprofile/config)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/config)](https://central.sonatype.com/artifact/guiced.net/config)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -15,11 +15,11 @@ Built on [SmallRye Config](https://smallrye.io/smallrye-config/) · [MicroProfil
 
 ## 📦 Installation
 
-Configuration is an opt-in integration. `com.guicedee:inject` does not depend on this module, `config-core`, or the MicroProfile Config API. Add the dependency below only to applications that need MicroProfile Config; its configurator, startup task and Guice bindings are discovered through the existing client lifecycle SPIs. Providers are registered for both JPMS and `META-INF/services` launches.
+Configuration is an opt-in integration. `guiced.net:inject` does not depend on this module, `config-core`, or the MicroProfile Config API. Add the dependency below only to applications that need MicroProfile Config; its configurator, startup task and Guice bindings are discovered through the existing client lifecycle SPIs. Providers are registered for both JPMS and `META-INF/services` launches.
 
 ```xml
 <dependency>
-  <groupId>com.guicedee.microprofile</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>config</artifactId>
 </dependency>
 ```
@@ -28,7 +28,7 @@ Configuration is an opt-in integration. `com.guicedee:inject` does not depend on
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee.microprofile:config:2.5.1")
+implementation("guiced.net:config:2.6.0")
 ```
 </details>
 
