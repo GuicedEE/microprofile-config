@@ -22,9 +22,9 @@
         </license>
     </licenses>
     <scm>
-        <url>https://github.com/GuicedEE/Config</url>
-        <connection>scm:git:https://github.com/GuicedEE/Config.git</connection>
-        <developerConnection>scm:git:https://github.com/GuicedEE/Config.git</developerConnection>
+        <url>https://github.com/GuicedEE/microprofile-config</url>
+        <connection>scm:git:https://github.com/GuicedEE/microprofile-config.git</connection>
+        <developerConnection>scm:git:https://github.com/GuicedEE/microprofile-config.git</developerConnection>
     </scm>
     <developers>
         <developer>
