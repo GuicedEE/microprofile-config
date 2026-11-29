@@ -28,7 +28,7 @@ Configuration is an opt-in integration. `guiced.net:inject` does not depend on t
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:config:2.6.0")
+implementation("guiced.net:config:2.7.0-SNAPSHOT")
 ```
 </details>
 
