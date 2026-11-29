@@ -1,4 +1,4 @@
-# GuicedEE MicroProfile Config
+# Guiced MicroProfile Config
 
 [![Build](https://github.com/GuicedEE/microprofile-config/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/Guiced-MicroProfileConfig/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/config)](https://central.sonatype.com/artifact/guiced.net/config)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-MicroProfile Config implementation for [GuicedEE](https://github.com/GuicedEE) applications using **SmallRye Config** and **Google Guice**.
+MicroProfile Config implementation for [Guiced](https://github.com/GuicedEE) applications using **SmallRye Config** and **Google Guice**.
 Inject configuration values with `@ConfigProperty`, resolve from environment variables, system properties, and `META-INF/microprofile-config.properties` — all wired automatically through SPI discovery and Guice bindings.
 
 Built on [SmallRye Config](https://smallrye.io/smallrye-config/) · [MicroProfile Config](https://github.com/eclipse/microprofile-config) · [Google Guice](https://github.com/google/guice) · [Vert.x](https://vertx.io/) · JPMS module `com.guicedee.microprofile.config` · Java 25+
@@ -274,7 +274,7 @@ flowchart LR
     com_guicedee_microprofile_config["com.guicedee.microprofile.config"]
     com_guicedee_microprofile_config --> io_smallrye_config_core["io.smallrye.config.core<br/>SmallRye Config — MicroProfile Config implementation"]
     com_guicedee_microprofile_config --> com_guicedee_vertx["com.guicedee.vertx<br/>Vert.x lifecycle — worker thread initialization"]
-    com_guicedee_microprofile_config --> com_guicedee_client["com.guicedee.client<br/>GuicedEE client — SPI contracts, IGuiceContext"]
+    com_guicedee_microprofile_config --> com_guicedee_client["com.guicedee.client<br/>Guiced client — SPI contracts, IGuiceContext"]
     com_guicedee_microprofile_config --> com_google_guice["com.google.guice<br/>Guice DI — injection bindings"]
 ```
 
