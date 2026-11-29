@@ -9,18 +9,15 @@ import io.smallrye.config.SmallRyeConfig;
  * Guice provider that returns the shared {@link SmallRyeConfig} instance.
  */
 @Singleton
-public class SmallRyeConfigProvider implements Provider<SmallRyeConfig>
-{
-	/**
-	 * Provides the configuration instance initialized by
-	 * {@link MicroProfileConfigContext}.
-	 *
-	 * @return the current {@link SmallRyeConfig}
-	 */
-	@Override
-	public SmallRyeConfig get()
-	{
-		return MicroProfileConfigContext.getConfig();
-	}
-	
+public class SmallRyeConfigProvider implements Provider<SmallRyeConfig> {
+    /**
+     * Provides the configuration instance initialized by
+     * {@link MicroProfileConfigContext}.
+     *
+     * @return the current {@link SmallRyeConfig}
+     */
+    @Override
+    public SmallRyeConfig get() {
+        return MicroProfileConfigContext.getConfig();
+    }
 }

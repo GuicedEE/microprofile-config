@@ -37,15 +37,13 @@ import java.util.Set;
  *         ISO-8859-1 and mangles.</li>
  * </ul>
  */
-public final class ConfigPropertiesValidator
-{
+public final class ConfigPropertiesValidator {
     /**
      * The resource name SmallRye's {@code addDefaultSources()} scans the whole class path for.
      */
     public static final String DEFAULT_RESOURCE = "META-INF/microprofile-config.properties";
 
-    private ConfigPropertiesValidator()
-    {
+    private ConfigPropertiesValidator() {
         // utility
     }
 
@@ -55,8 +53,7 @@ public final class ConfigPropertiesValidator
      *
      * @return the list of problems, empty when every discovered file parses cleanly
      */
-    public static List<String> validateDefaultSources()
-    {
+    public static List<String> validateDefaultSources() {
         return validate(DEFAULT_RESOURCE);
     }
 
@@ -67,11 +64,9 @@ public final class ConfigPropertiesValidator
      * @param resourceName the class path relative resource name, e.g. {@link #DEFAULT_RESOURCE}
      * @return the list of problems, empty when every discovered file parses cleanly
      */
-    public static List<String> validate(String resourceName)
-    {
+    public static List<String> validate(String resourceName) {
         List<String> problems = new ArrayList<>();
-        for (URL url : locate(resourceName))
-        {
+        for (URL url : locate(resourceName)) {
             describeProblem(url).ifPresent(problems::add);
         }
         return problems;
@@ -84,30 +79,23 @@ public final class ConfigPropertiesValidator
      * @param resourceName the class path relative resource name
      * @return the discovered URLs
      */
-    public static Set<URL> locate(String resourceName)
-    {
+    public static Set<URL> locate(String resourceName) {
         Set<URL> urls = new LinkedHashSet<>();
         List<ClassLoader> loaders = new ArrayList<>();
         loaders.add(Thread.currentThread().getContextClassLoader());
         loaders.add(ConfigPropertiesValidator.class.getClassLoader());
         loaders.add(ClassLoader.getSystemClassLoader());
 
-        for (ClassLoader loader : loaders)
-        {
-            if (loader == null)
-            {
+        for (ClassLoader loader : loaders) {
+            if (loader == null) {
                 continue;
             }
-            try
-            {
+            try {
                 Enumeration<URL> found = loader.getResources(resourceName);
-                while (found.hasMoreElements())
-                {
+                while (found.hasMoreElements()) {
                     urls.add(found.nextElement());
                 }
-            }
-            catch (IOException e)
-            {
+            } catch (IOException e) {
                 // a broken class path entry should never mask the real config problem
             }
         }
@@ -121,15 +109,11 @@ public final class ConfigPropertiesValidator
      * @param url the properties resource to inspect
      * @return the problem description, or empty when the file parses cleanly
      */
-    public static Optional<String> describeProblem(URL url)
-    {
+    public static Optional<String> describeProblem(URL url) {
         byte[] bytes;
-        try (InputStream in = url.openStream())
-        {
+        try (InputStream in = url.openStream()) {
             bytes = readAll(in);
-        }
-        catch (IOException e)
-        {
+        } catch (IOException e) {
             return Optional.of(url + " -> could not be read: " + e);
         }
 
@@ -137,19 +121,15 @@ public final class ConfigPropertiesValidator
         String text = new String(bytes, StandardCharsets.ISO_8859_1);
 
         Optional<String> encodingProblem = detectByteOrderMark(bytes);
-        if (encodingProblem.isPresent())
-        {
+        if (encodingProblem.isPresent()) {
             return Optional.of(url + " -> " + encodingProblem.get());
         }
 
         Properties probe = new Properties();
-        try
-        {
+        try {
             probe.load(new java.io.ByteArrayInputStream(bytes));
             return Optional.empty();
-        }
-        catch (IllegalArgumentException | IOException e)
-        {
+        } catch (IllegalArgumentException | IOException e) {
             String detail = findBadEscape(text)
                     .orElse("could not pin-point the offending line; the file may use an "
                             + "unexpected character encoding");
@@ -165,48 +145,37 @@ public final class ConfigPropertiesValidator
      * @param text the raw ISO-8859-1 decoded file content
      * @return a formatted description of the bad escape, or empty when none was found
      */
-    private static Optional<String> findBadEscape(String text)
-    {
+    private static Optional<String> findBadEscape(String text) {
         String[] lines = text.split("\r\n|\r|\n", -1);
         boolean continued = false;
 
-        for (int lineNo = 0; lineNo < lines.length; lineNo++)
-        {
+        for (int lineNo = 0; lineNo < lines.length; lineNo++) {
             String line = lines[lineNo];
 
-            if (!continued)
-            {
+            if (!continued) {
                 String trimmed = line.stripLeading();
-                if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("!"))
-                {
+                if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("!")) {
                     continue;
                 }
             }
 
             boolean endsWithContinuation = false;
             int i = 0;
-            while (i < line.length())
-            {
-                if (line.charAt(i) != '\\')
-                {
+            while (i < line.length()) {
+                if (line.charAt(i) != '\\') {
                     i++;
                     continue;
                 }
-                if (i + 1 >= line.length())
-                {
+                if (i + 1 >= line.length()) {
                     endsWithContinuation = true;
                     break;
                 }
-                if (line.charAt(i + 1) == 'u')
-                {
-                    if (!isHex(line, i + 2, 4))
-                    {
+                if (line.charAt(i + 1) == 'u') {
+                    if (!isHex(line, i + 2, 4)) {
                         return Optional.of(render(lineNo + 1, line, i));
                     }
                     i += 6;
-                }
-                else
-                {
+                } else {
                     // any other escape is harmless: Properties simply drops the backslash
                     i += 2;
                 }
@@ -224,11 +193,9 @@ public final class ConfigPropertiesValidator
      * @param column the zero based index of the backslash that starts the bad escape
      * @return the formatted snippet
      */
-    private static String render(int lineNo, String line, int column)
-    {
+    private static String render(int lineNo, String line, int column) {
         StringBuilder caret = new StringBuilder();
-        for (int i = 0; i < column; i++)
-        {
+        for (int i = 0; i < column; i++) {
             caret.append(line.charAt(i) == '\t' ? '\t' : ' ');
         }
         caret.append("^-- invalid \\uXXXX escape");
@@ -248,16 +215,12 @@ public final class ConfigPropertiesValidator
      * @param count the number of digits required
      * @return true when all required digits are present and valid
      */
-    private static boolean isHex(String text, int from, int count)
-    {
-        if (from + count > text.length())
-        {
+    private static boolean isHex(String text, int from, int count) {
+        if (from + count > text.length()) {
             return false;
         }
-        for (int i = from; i < from + count; i++)
-        {
-            if (Character.digit(text.charAt(i), 16) < 0)
-            {
+        for (int i = from; i < from + count; i++) {
+            if (Character.digit(text.charAt(i), 16) < 0) {
                 return false;
             }
         }
@@ -271,14 +234,11 @@ public final class ConfigPropertiesValidator
      * @param bytes the raw file bytes
      * @return a description of the encoding problem, or empty when the encoding looks usable
      */
-    private static Optional<String> detectByteOrderMark(byte[] bytes)
-    {
-        if (bytes.length >= 2)
-        {
+    private static Optional<String> detectByteOrderMark(byte[] bytes) {
+        if (bytes.length >= 2) {
             int b0 = bytes[0] & 0xFF;
             int b1 = bytes[1] & 0xFF;
-            if ((b0 == 0xFE && b1 == 0xFF) || (b0 == 0xFF && b1 == 0xFE))
-            {
+            if ((b0 == 0xFE && b1 == 0xFF) || (b0 == 0xFF && b1 == 0xFE)) {
                 return Optional.of("file starts with a UTF-16 byte order mark. "
                         + "Properties.load(InputStream) reads ISO-8859-1 — re-save the file as "
                         + "UTF-8 without a BOM.");
@@ -294,13 +254,11 @@ public final class ConfigPropertiesValidator
      * @return the stream content
      * @throws IOException when the stream cannot be read
      */
-    private static byte[] readAll(InputStream in) throws IOException
-    {
+    private static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int read;
-        while ((read = in.read(buffer)) != -1)
-        {
+        while ((read = in.read(buffer)) != -1) {
             out.write(buffer, 0, read);
         }
         return out.toByteArray();
@@ -313,32 +271,24 @@ public final class ConfigPropertiesValidator
      *
      * @param args optional resource names to scan, defaults to {@link #DEFAULT_RESOURCE}
      */
-    public static void main(String[] args)
-    {
-        String[] resources = args.length == 0 ? new String[]{DEFAULT_RESOURCE} : args;
+    public static void main(String[] args) {
+        String[] resources = args.length == 0 ? new String[] {DEFAULT_RESOURCE} : args;
         boolean failed = false;
-        for (String resource : resources)
-        {
+        for (String resource : resources) {
             Set<URL> urls = locate(resource);
             System.out.println("Scanning " + urls.size() + " occurrence(s) of " + resource);
-            for (URL url : urls)
-            {
+            for (URL url : urls) {
                 Optional<String> problem = describeProblem(url);
-                if (problem.isPresent())
-                {
+                if (problem.isPresent()) {
                     failed = true;
                     System.out.println("  [BAD] " + problem.get());
-                }
-                else
-                {
+                } else {
                     System.out.println("  [ ok] " + url);
                 }
             }
         }
-        if (failed)
-        {
+        if (failed) {
             System.exit(1);
         }
     }
 }
-

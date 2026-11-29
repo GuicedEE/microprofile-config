@@ -10,12 +10,9 @@ import java.util.List;
  * so that {@code @ConfigProperty} (which is meta-annotated with {@code @Qualifier})
  * is recognized by Guice as a valid binding annotation.
  */
-public class ConfigPropertyBindingAnnotationProvider implements BindingAnnotationProvider
-{
+public class ConfigPropertyBindingAnnotationProvider implements BindingAnnotationProvider {
     @Override
-    public List<Class<? extends Annotation>> getBindingAnnotations()
-    {
+    public List<Class<? extends Annotation>> getBindingAnnotations() {
         return List.of(jakarta.inject.Qualifier.class);
     }
 }
-

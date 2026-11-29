@@ -10,8 +10,7 @@ import java.lang.reflect.AnnotatedElement;
  * Supplies the {@link ConfigProperty} annotation type for Guice injection
  * point processing.
  */
-public class InjectionPointProvision implements InjectionPointProvider
-{
+public class InjectionPointProvision implements InjectionPointProvider {
     /**
      * Returns the annotation class used to mark configuration injection points.
      *
@@ -19,8 +18,7 @@ public class InjectionPointProvision implements InjectionPointProvider
      * @return {@link ConfigProperty}.class
      */
     @Override
-    public Class<? extends Annotation> injectionPoint(AnnotatedElement member)
-    {
+    public Class<? extends Annotation> injectionPoint(AnnotatedElement member) {
         return ConfigProperty.class;
     }
 }

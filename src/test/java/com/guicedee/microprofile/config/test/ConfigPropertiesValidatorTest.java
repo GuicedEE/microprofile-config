@@ -12,18 +12,17 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ConfigPropertiesValidatorTest
-{
+class ConfigPropertiesValidatorTest {
     @TempDir
     Path tempDirectory;
 
     @Test
-    void reportsMalformedUnicodeEscapeWithLocation() throws IOException
-    {
+    void reportsMalformedUnicodeEscapeWithLocation() throws IOException {
         Path properties = tempDirectory.resolve("malformed.properties");
         Files.writeString(properties, "valid=true\nbase.dir=C:\\users\\dev\n", StandardCharsets.ISO_8859_1);
 
-        Optional<String> problem = ConfigPropertiesValidator.describeProblem(properties.toUri().toURL());
+        Optional<String> problem =
+                ConfigPropertiesValidator.describeProblem(properties.toUri().toURL());
 
         assertTrue(problem.isPresent());
         assertTrue(problem.get().contains(properties.toUri().toURL().toString()));
@@ -32,21 +31,21 @@ class ConfigPropertiesValidatorTest
     }
 
     @Test
-    void acceptsEscapedWindowsPath() throws IOException
-    {
+    void acceptsEscapedWindowsPath() throws IOException {
         Path properties = tempDirectory.resolve("valid.properties");
         Files.writeString(properties, "base.dir=C:\\\\users\\\\dev\n", StandardCharsets.ISO_8859_1);
 
-        assertTrue(ConfigPropertiesValidator.describeProblem(properties.toUri().toURL()).isEmpty());
+        assertTrue(ConfigPropertiesValidator.describeProblem(properties.toUri().toURL())
+                .isEmpty());
     }
 
     @Test
-    void reportsUtf16ByteOrderMark() throws IOException
-    {
+    void reportsUtf16ByteOrderMark() throws IOException {
         Path properties = tempDirectory.resolve("utf16.properties");
         Files.write(properties, "test=value\n".getBytes(StandardCharsets.UTF_16));
 
-        Optional<String> problem = ConfigPropertiesValidator.describeProblem(properties.toUri().toURL());
+        Optional<String> problem =
+                ConfigPropertiesValidator.describeProblem(properties.toUri().toURL());
 
         assertTrue(problem.isPresent());
         assertTrue(problem.get().contains("UTF-16 byte order mark"));

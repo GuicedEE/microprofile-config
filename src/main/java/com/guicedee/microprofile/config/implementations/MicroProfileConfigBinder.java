@@ -30,172 +30,136 @@ import java.util.Set;
  * for those types.
  */
 @Log4j2
-public class MicroProfileConfigBinder extends AbstractModule implements IGuiceModule<MicroProfileConfigBinder>
-{
+public class MicroProfileConfigBinder extends AbstractModule implements IGuiceModule<MicroProfileConfigBinder> {
     /**
      * Scans for {@link ConfigProperty} fields and registers type-specific
      * providers into the Guice binder.
      */
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         bind(SmallRyeConfig.class).toProvider(SmallRyeConfigProvider.class);
         Set<ClassKeyPair> bound = new HashSet<>();
-        for (Class<?> type : Discovery.classesWithFieldAnnotation(ConfigProperty.class))
-        {
-            for (Field declaredField : type.getDeclaredFields())
-            {
-                if (declaredField.isAnnotationPresent(ConfigProperty.class))
-                {
+        for (Class<?> type : Discovery.classesWithFieldAnnotation(ConfigProperty.class)) {
+            for (Field declaredField : type.getDeclaredFields()) {
+                if (declaredField.isAnnotationPresent(ConfigProperty.class)) {
                     ConfigProperty annotation = declaredField.getAnnotation(ConfigProperty.class);
                     ClassKeyPair kp = new ClassKeyPair(declaredField.getType(), annotation.name());
-                    if (!bound.contains(kp))
-                    {
-                        if (String.class.isAssignableFrom(declaredField.getType()))
-                        {
+                    if (!bound.contains(kp)) {
+                        if (String.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(kp);
-                            bind(String.class).annotatedWith(Names.named(annotation.name()))
-                                              .toProvider(() -> {
-                                                  ConfigValue configValue = MicroProfileConfigContext
-                                                          .getConfig()
-                                                          .getConfigValue(annotation.name());
-                                                  return configValue.getValue();
-                                              });
-                            bind(Key.get(new TypeLiteral<Optional<String>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(String.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return configValue.getValue();
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<String>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(configValue.getValue());
                                         }
                                         return Optional.empty();
                                     });
-                        }
-                        else if (Boolean.class.isAssignableFrom(declaredField.getType()) || boolean.class.isAssignableFrom(declaredField.getType()))
-                        {
+                        } else if (Boolean.class.isAssignableFrom(declaredField.getType())
+                                || boolean.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(new ClassKeyPair(Boolean.class, annotation.name()));
                             bound.add(new ClassKeyPair(boolean.class, annotation.name()));
-                            bind(Boolean.class).annotatedWith(Names.named(annotation.name()))
-                                               .toProvider(() -> {
-                                                   ConfigValue configValue = MicroProfileConfigContext
-                                                           .getConfig()
-                                                           .getConfigValue(annotation.name());
-                                                   return Boolean.parseBoolean(configValue.getValue());
-                                               });
-                            bind(Key.get(new TypeLiteral<Optional<Boolean>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(Boolean.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return Boolean.parseBoolean(configValue.getValue());
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<Boolean>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(Boolean.parseBoolean(configValue.getValue()));
                                         }
                                         return Optional.empty();
                                     });
-                        }
-                        else if (Integer.class.isAssignableFrom(declaredField.getType()) || int.class.isAssignableFrom(declaredField.getType()))
-                        {
+                        } else if (Integer.class.isAssignableFrom(declaredField.getType())
+                                || int.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(new ClassKeyPair(Integer.class, annotation.name()));
                             bound.add(new ClassKeyPair(int.class, annotation.name()));
 
-                            bind(Integer.class).annotatedWith(Names.named(annotation.name()))
-                                               .toProvider(() -> {
-                                                   ConfigValue configValue = MicroProfileConfigContext
-                                                           .getConfig()
-                                                           .getConfigValue(annotation.name());
-                                                   return Integer.parseInt(configValue.getValue());
-                                               });
-                            bind(Key.get(new TypeLiteral<Optional<Integer>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(Integer.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return Integer.parseInt(configValue.getValue());
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<Integer>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(Integer.parseInt(configValue.getValue()));
                                         }
                                         return Optional.empty();
                                     });
-                        }
-                        else if (Double.class.isAssignableFrom(declaredField.getType()) || double.class.isAssignableFrom(declaredField.getType()))
-                        {
+                        } else if (Double.class.isAssignableFrom(declaredField.getType())
+                                || double.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(new ClassKeyPair(Double.class, annotation.name()));
                             bound.add(new ClassKeyPair(double.class, annotation.name()));
-                            bind(Double.class).annotatedWith(Names.named(annotation.name()))
-                                              .toProvider(() -> {
-                                                  ConfigValue configValue = MicroProfileConfigContext
-                                                          .getConfig()
-                                                          .getConfigValue(annotation.name());
-                                                  return Double.parseDouble(configValue.getValue());
-                                              });
-                            bind(Key.get(new TypeLiteral<Optional<Double>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(Double.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return Double.parseDouble(configValue.getValue());
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<Double>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(Double.parseDouble(configValue.getValue()));
                                         }
                                         return Optional.empty();
                                     });
-                        }
-                        else if (Float.class.isAssignableFrom(declaredField.getType()) || float.class.isAssignableFrom(declaredField.getType()))
-                        {
+                        } else if (Float.class.isAssignableFrom(declaredField.getType())
+                                || float.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(new ClassKeyPair(Float.class, annotation.name()));
                             bound.add(new ClassKeyPair(float.class, annotation.name()));
-                            bind(Float.class).annotatedWith(Names.named(annotation.name()))
-                                             .toProvider(() -> {
-                                                 ConfigValue configValue = MicroProfileConfigContext
-                                                         .getConfig()
-                                                         .getConfigValue(annotation.name());
-                                                 return Float.parseFloat(configValue.getValue());
-                                             });
-                            bind(Key.get(new TypeLiteral<Optional<Float>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(Float.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return Float.parseFloat(configValue.getValue());
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<Float>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(Float.parseFloat(configValue.getValue()));
                                         }
                                         return Optional.empty();
                                     });
-                        }
-                        else if (Long.class.isAssignableFrom(declaredField.getType()) || long.class.isAssignableFrom(declaredField.getType()))
-                        {
+                        } else if (Long.class.isAssignableFrom(declaredField.getType())
+                                || long.class.isAssignableFrom(declaredField.getType())) {
                             bound.add(new ClassKeyPair(Long.class, annotation.name()));
                             bound.add(new ClassKeyPair(long.class, annotation.name()));
-                            bind(Long.class).annotatedWith(Names.named(annotation.name()))
-                                            .toProvider(() -> {
-                                                ConfigValue configValue = MicroProfileConfigContext
-                                                        .getConfig()
-                                                        .getConfigValue(annotation.name());
-                                                return Long.parseLong(configValue.getValue());
-                                            });
-                            bind(Key.get(new TypeLiteral<Optional<Long>>()
-                            {
-                            }, Names.named(annotation.name())))
+                            bind(Long.class)
+                                    .annotatedWith(Names.named(annotation.name()))
                                     .toProvider(() -> {
-                                        ConfigValue configValue = MicroProfileConfigContext
-                                                .getConfig()
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
                                                 .getConfigValue(annotation.name());
-                                        if (Strings.isNullOrEmpty(configValue.getValue()))
-                                        {
+                                        return Long.parseLong(configValue.getValue());
+                                    });
+                            bind(Key.get(new TypeLiteral<Optional<Long>>() {}, Names.named(annotation.name())))
+                                    .toProvider(() -> {
+                                        ConfigValue configValue = MicroProfileConfigContext.getConfig()
+                                                .getConfigValue(annotation.name());
+                                        if (Strings.isNullOrEmpty(configValue.getValue())) {
                                             return Optional.of(Long.parseLong(configValue.getValue()));
                                         }
                                         return Optional.empty();
@@ -211,11 +175,9 @@ public class MicroProfileConfigBinder extends AbstractModule implements IGuiceMo
     /**
      * Key for tracking whether a type/name pair has already been bound.
      */
-    @EqualsAndHashCode(of = {"clazz",
-            "name"})
+    @EqualsAndHashCode(of = {"clazz", "name"})
     @AllArgsConstructor
-    static final class ClassKeyPair
-    {
+    static final class ClassKeyPair {
         private final Class<?> clazz;
         private final String name;
     }

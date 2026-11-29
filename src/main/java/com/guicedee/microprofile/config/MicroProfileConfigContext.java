@@ -16,8 +16,7 @@ import java.util.List;
  */
 @Log4j2
 @Getter
-public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileConfigContext>
-{
+public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileConfigContext> {
     /**
      * Shared configuration instance built at startup.
      */
@@ -31,8 +30,7 @@ public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileC
      * @return a list containing the asynchronous startup task
      */
     @Override
-    public List<Future<Boolean>> onStartup()
-    {
+    public List<Future<Boolean>> onStartup() {
         return List.of(VertXPreStartup.getVertx().executeBlocking(() -> {
             log.debug("Starting MicroProfileConfigContext");
             SmallRyeConfigBuilder configBuilder = new SmallRyeConfigBuilder()
@@ -41,12 +39,9 @@ public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileC
                     .addDiscoveredSources()
                     .addDiscoveredConverters()
                     .addDiscoveredInterceptors();
-            try
-            {
+            try {
                 config = configBuilder.build();
-            }
-            catch (RuntimeException e)
-            {
+            } catch (RuntimeException e) {
                 throw enrich(e);
             }
             return true;
@@ -63,20 +58,15 @@ public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileC
      * @param cause the original configuration build failure
      * @return the original exception when nothing could be pin-pointed, otherwise an enriched one
      */
-    private static RuntimeException enrich(RuntimeException cause)
-    {
+    private static RuntimeException enrich(RuntimeException cause) {
         List<String> problems;
-        try
-        {
+        try {
             problems = ConfigPropertiesValidator.validateDefaultSources();
-        }
-        catch (RuntimeException scanFailure)
-        {
+        } catch (RuntimeException scanFailure) {
             return cause;
         }
 
-        if (problems.isEmpty())
-        {
+        if (problems.isEmpty()) {
             return cause;
         }
 
@@ -85,15 +75,11 @@ public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileC
                 .append("Invalid ")
                 .append(ConfigPropertiesValidator.DEFAULT_RESOURCE)
                 .append(" file(s) detected on the class path:");
-        for (String problem : problems)
-        {
-            message.append(System.lineSeparator())
-                   .append("  - ")
-                   .append(problem);
+        for (String problem : problems) {
+            message.append(System.lineSeparator()).append("  - ").append(problem);
         }
 
         log.error(message);
         return new IllegalStateException(message.toString(), cause);
     }
-
 }
