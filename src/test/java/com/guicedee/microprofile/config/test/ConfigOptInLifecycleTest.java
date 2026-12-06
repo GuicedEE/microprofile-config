@@ -31,7 +31,7 @@ class ConfigOptInLifecycleTest {
     }
 
     @Test
-    void classpathConfigPreservesScanDiscovery() throws Exception {
+    void classpathScanRequiresANamedModule() throws Exception {
         probe("scan", true);
     }
 
@@ -96,8 +96,14 @@ class ConfigOptInLifecycleTest {
         var process = builder.start();
         try {
             assertTrue(process.waitFor(30, TimeUnit.SECONDS), "Probe timed out: " + output);
-            assertEquals(0, process.exitValue(), "Probe failed: " + output);
-            assertTrue(Files.readString(output).contains("CONFIG_OPT_IN_OK " + mode));
+            String log = Files.readString(output);
+            if (classpath && mode.equals("scan")) {
+                assertNotEquals(0, process.exitValue(), "Unnamed classpath unexpectedly scanned");
+                assertTrue(log.contains("Register a named application module"), log);
+            } else {
+                assertEquals(0, process.exitValue(), "Probe failed: " + output);
+                assertTrue(log.contains("CONFIG_OPT_IN_OK " + mode));
+            }
         } finally {
             if (process.isAlive()) {
                 process.destroyForcibly();

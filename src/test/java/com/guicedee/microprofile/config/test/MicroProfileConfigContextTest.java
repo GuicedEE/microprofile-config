@@ -34,6 +34,7 @@ class MicroProfileConfigContextTest {
             System.setProperty("mp.config.profile", "develop");
             System.setProperty("smallrye.config.locations", "jrt:/java.base/sun/net/www/content-types.properties");
 
+            IGuiceContext.registerModule(MicroProfileConfigContextTest.class);
             Injector injector = IGuiceContext.getContext().inject();
             ConfigTest instance = injector.getInstance(ConfigTest.class);
 

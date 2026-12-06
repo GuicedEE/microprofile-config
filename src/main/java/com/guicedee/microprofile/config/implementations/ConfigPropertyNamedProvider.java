@@ -15,7 +15,8 @@ import java.lang.annotation.Annotation;
 public class ConfigPropertyNamedProvider implements NamedAnnotationProvider {
     @Override
     public Named getNamedAnnotation(Annotation annotation) {
-        if (annotation instanceof ConfigProperty configProperty) {
+        if (annotation instanceof ConfigProperty configProperty
+                && ConfigProperty.UNCONFIGURED_VALUE.equals(configProperty.defaultValue())) {
             return Names.named(configProperty.name());
         }
         return null;

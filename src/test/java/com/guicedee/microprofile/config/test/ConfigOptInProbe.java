@@ -77,6 +77,10 @@ public class ConfigOptInProbe {
                                 && bean.getNumeric5() == 64f,
                         "Numeric injection");
                 var config = MicroProfileConfigContext.getConfig();
+                require(injector.getInstance(org.eclipse.microprofile.config.Config.class) == config,
+                        "Config must resolve to the startup configuration");
+                require(org.eclipse.microprofile.config.ConfigProvider.getConfig() == config,
+                        "Programmatic and injected configuration must share an instance");
                 for (String kind : List.of("filesystem", "application", "microprofile"))
                     require(
                             config.getValue("config.source." + kind, String.class)

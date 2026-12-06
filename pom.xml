@@ -41,6 +41,10 @@
     </properties>
     <dependencies>
         <dependency>
+            <groupId>jakarta.enterprise</groupId>
+            <artifactId>jakarta.enterprise.cdi-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
         </dependency>
@@ -104,6 +108,13 @@
     </build>
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>guiced.net</groupId>
+                <artifactId>jakarta-bom</artifactId>
+                <version>${guiced.version}</version>
+                <scope>import</scope>
+                <type>pom</type>
+            </dependency>
             <dependency>
                 <groupId>guiced.net</groupId>
                 <artifactId>smallrye-bom</artifactId>

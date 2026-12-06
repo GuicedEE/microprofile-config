@@ -24,7 +24,7 @@ public class ScanConfig implements IGuiceConfigurator<ScanConfig> {
                 .setIgnoreClassVisibility(true)
                 .setIgnoreFieldVisibility(true)
                 .setIgnoreMethodVisibility(true)
-                .setClasspathScanning(true);
+                .setMethodInfo(true);
         return config;
     }
 }

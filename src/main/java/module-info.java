@@ -9,8 +9,10 @@ module com.guicedee.microprofile.config {
 
     requires transitive io.smallrye.config.core;
     requires static lombok;
+    requires jakarta.cdi;
     requires transitive com.guicedee.vertx;
 
+    provides io.smallrye.config.ConfigMappingHandler with ConfigPropertiesMapping;
     provides IGuicePreStartup with
             MicroProfileConfigContext;
     provides IGuiceModule with
