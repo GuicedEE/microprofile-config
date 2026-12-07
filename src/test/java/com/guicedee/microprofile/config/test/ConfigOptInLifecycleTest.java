@@ -103,6 +103,7 @@ class ConfigOptInLifecycleTest {
             } else {
                 assertEquals(0, process.exitValue(), "Probe failed: " + output);
                 assertTrue(log.contains("CONFIG_OPT_IN_OK " + mode));
+                assertTrue(log.contains("CONFIG_RESET_OK " + mode), log);
             }
         } finally {
             if (process.isAlive()) {

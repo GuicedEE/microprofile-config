@@ -1,5 +1,6 @@
 import com.guicedee.client.services.lifecycle.IGuiceConfigurator;
 import com.guicedee.client.services.lifecycle.IGuiceModule;
+import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
 import com.guicedee.microprofile.config.*;
 import com.guicedee.microprofile.config.implementations.*;
@@ -14,6 +15,8 @@ module com.guicedee.microprofile.config {
 
     provides io.smallrye.config.ConfigMappingHandler with ConfigPropertiesMapping;
     provides IGuicePreStartup with
+            MicroProfileConfigContext;
+    provides IGuicePreDestroy with
             MicroProfileConfigContext;
     provides IGuiceModule with
             MicroProfileConfigBinder;

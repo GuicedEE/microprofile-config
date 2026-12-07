@@ -101,6 +101,8 @@ module my.app {
 
 The `MicroProfileConfigContext` initializes SmallRye Config automatically during `IGuicePreStartup`, and `MicroProfileConfigBinder` binds discovered configuration fields and injection parameters into Guice.
 
+After `destroy()`, the next explicit startup builds a fresh SmallRye configuration from the current sources and profile. Teardown releases the classloader registration created by GuicedEE and clears the injector's reference, including during startup rollback. A configuration already registered with SmallRye, or supplied through a custom resolver, remains under the caller's ownership. In that case the caller manages registration and replacement before the next startup. Reacquire injected configuration and mappings from the new injector.
+
 ## 📐 Architecture
 
 ```mermaid
@@ -252,6 +254,7 @@ All SPIs are discovered via `ServiceLoader`. Register implementations with JPMS 
 | SPI | Purpose |
 |---|---|
 | `IGuicePreStartup` | `MicroProfileConfigContext` — builds the `SmallRyeConfig` instance |
+| `IGuicePreDestroy` | `MicroProfileConfigContext` releases the configuration registration owned by GuicedEE |
 | `IGuiceModule` | `MicroProfileConfigBinder` — binds discovered Config injection points |
 | `IGuiceConfigurator` | `ScanConfig` — enables class, field, and method scanning |
 | `InjectionPointProvider` | `InjectionPointProvision` — registers `@ConfigProperty` as an injection point |
@@ -288,6 +291,7 @@ The module:
 - **exports** `com.guicedee.microprofile.config`
 - **requires transitive** `io.smallrye.config.core`, `com.guicedee.vertx`
 - **provides** `IGuicePreStartup` with `MicroProfileConfigContext`
+- **provides** `IGuicePreDestroy` with `MicroProfileConfigContext`
 - **provides** `IGuiceModule` with `MicroProfileConfigBinder`
 - **provides** `InjectionPointProvider` with `InjectionPointProvision`
 - **provides** `IGuiceConfigurator` with `ScanConfig`

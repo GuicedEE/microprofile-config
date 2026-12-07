@@ -1,9 +1,12 @@
 package com.guicedee.microprofile.config;
 
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
+import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.vertx.spi.VertXPreStartup;
 import io.smallrye.config.SmallRyeConfig;
-import org.eclipse.microprofile.config.ConfigProvider;
+import io.smallrye.config.SmallRyeConfigProviderResolver;
+import org.eclipse.microprofile.config.Config;
+import org.eclipse.microprofile.config.spi.ConfigProviderResolver;
 import io.vertx.core.Future;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -16,12 +19,15 @@ import java.util.List;
  */
 @Log4j2
 @Getter
-public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileConfigContext> {
+public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileConfigContext>,
+        IGuicePreDestroy<MicroProfileConfigContext> {
     /**
      * Shared configuration instance built at startup.
      */
     @Getter
-    private static SmallRyeConfig config;
+    private static volatile SmallRyeConfig config;
+    private static Config ownedConfig;
+    private static ConfigProviderResolver owningResolver;
 
     /**
      * Builds the {@link SmallRyeConfig} on a Vert.x worker thread so startup
@@ -35,12 +41,47 @@ public class MicroProfileConfigContext implements IGuicePreStartup<MicroProfileC
         return List.of(VertXPreStartup.getVertx().executeBlocking(() -> {
             log.debug("Starting MicroProfileConfigContext");
             try {
-                config = ConfigProvider.getConfig(applicationLoader).unwrap(SmallRyeConfig.class);
+                initialize(applicationLoader);
             } catch (RuntimeException e) {
                 throw enrich(e);
             }
             return true;
         }));
+    }
+
+    private static synchronized void initialize(ClassLoader loader) {
+        ConfigProviderResolver resolver = ConfigProviderResolver.instance();
+        if (resolver instanceof SmallRyeConfigProviderResolver smallRye) {
+            try {
+                config = smallRye.get(loader);
+                return;
+            } catch (IllegalArgumentException missingRegistration) {
+                // SmallRye get() checks the registration without creating a configuration.
+            }
+            ownedConfig = resolver.getConfig(loader);
+            owningResolver = resolver;
+            config = ownedConfig.unwrap(SmallRyeConfig.class);
+        } else {
+            config = resolver.getConfig(loader).unwrap(SmallRyeConfig.class);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        synchronized (MicroProfileConfigContext.class) {
+            config = null;
+            try {
+                if (ownedConfig != null) owningResolver.releaseConfig(ownedConfig);
+            } finally {
+                ownedConfig = null;
+                owningResolver = null;
+            }
+        }
+    }
+
+    @Override
+    public Integer shutdownSortOrder() {
+        return Integer.MAX_VALUE - 50;
     }
 
     /**
