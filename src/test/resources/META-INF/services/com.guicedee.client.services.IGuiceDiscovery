@@ -1,1 +1,3 @@
 com.guicedee.microprofile.config.test.ConfigOptInProbe$Index
+
+com.guicedee.microprofile.config.test.ConfigRestartProbe$Index

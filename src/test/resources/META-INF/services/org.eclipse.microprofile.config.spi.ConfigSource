@@ -1,1 +1,3 @@
 com.guicedee.microprofile.config.test.ConfigOptInProbe$Source
+
+com.guicedee.microprofile.config.test.ConfigRestartProbe$RestartSource

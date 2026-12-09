@@ -200,6 +200,17 @@ Config config = ConfigProvider.getConfig();
 String value = config.getValue("messaging.enabled", String.class);
 ```
 
+## 🔁 Restart Behavior
+
+Every startup builds a new `SmallRyeConfig` and every destroy (or failed startup) clears the current reference and releases the registration GuicedEE made. Sources, converters and interceptors discovered through SPI are instantiated again, profiles and precedence are re-evaluated, and a property removed between runs is gone in the next run. A configuration you registered yourself with `ConfigProviderResolver` is left in place.
+
+Limits to be aware of:
+
+- In scan mode, `application.properties` and `META-INF/microprofile-config.properties` locations come from the ClassGraph scan scope. In SPI mode they come from the context class loader, so a class loader that adds a file only takes effect in SPI mode. SPI-registered sources and converters use the context class loader in both modes.
+- A `ConfigProviderResolver` that is not a `SmallRyeConfigProviderResolver` owns its own caching. GuicedEE cannot tell whether it created the cached configuration, so it never releases it; release it yourself or a later startup reads the cached one.
+- Neither SmallRye Config nor GuicedEE closes a `ConfigSource` when a configuration is released. A source that holds a thread, file or connection must be closed from your own `IGuicePreDestroy`.
+- A malformed `META-INF/microprofile-config.properties` is reported with its URL, line, column and key. The value is never included in the message or the log.
+
 ## 🔌 Supported Injection Types
 
 Guiced resolves `@ConfigProperty` on fields and injection parameters using the application's SmallRye Config converters. An omitted name on a field defaults to its declaring class's canonical name followed by a dot and the field name.

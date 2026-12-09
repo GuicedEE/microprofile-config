@@ -1,1 +1,3 @@
 com.guicedee.microprofile.config.test.ConfigOptInProbe$ValueConverter
+
+com.guicedee.microprofile.config.test.ConfigRestartProbe$RestartConverter

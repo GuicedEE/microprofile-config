@@ -172,7 +172,7 @@ public final class ConfigPropertiesValidator {
                 }
                 if (line.charAt(i + 1) == 'u') {
                     if (!isHex(line, i + 2, 4)) {
-                        return Optional.of(render(lineNo + 1, line, i));
+                        return Optional.of(render(lineNo + 1, line, i, continued));
                     }
                     i += 6;
                 } else {
@@ -186,25 +186,65 @@ public final class ConfigPropertiesValidator {
     }
 
     /**
-     * Renders a compiler style pointer at the offending column.
+     * Renders a compiler style pointer at the offending column. Values are never echoed: a malformed
+     * line is often a credential, and this text ends up in the startup exception and the log. Only the
+     * property key is shown, together with the line and column.
      *
-     * @param lineNo the one based line number
-     * @param line   the raw line content
-     * @param column the zero based index of the backslash that starts the bad escape
+     * @param lineNo       the one based line number
+     * @param line         the raw line content
+     * @param column       the zero based index of the backslash that starts the bad escape
+     * @param continuation true when the line continues the previous entry, so it holds only value text
      * @return the formatted snippet
      */
-    private static String render(int lineNo, String line, int column) {
-        StringBuilder caret = new StringBuilder();
-        for (int i = 0; i < column; i++) {
-            caret.append(line.charAt(i) == '\t' ? '\t' : ' ');
+    private static String render(int lineNo, String line, int column, boolean continuation) {
+        int keyEnd = continuation ? -1 : keyEnd(line);
+        StringBuilder snippet = new StringBuilder("    at line ")
+                .append(lineNo)
+                .append(", column ")
+                .append(column + 1)
+                .append(':')
+                .append(System.lineSeparator());
+        if (keyEnd >= 0 && column < keyEnd) {
+            snippet.append("    ").append(line, 0, keyEnd).append(System.lineSeparator()).append("    ");
+            for (int i = 0; i < column; i++) {
+                snippet.append(line.charAt(i) == '\t' ? '\t' : ' ');
+            }
+            snippet.append("^-- invalid \\uXXXX escape in the key");
+        } else {
+            snippet.append("    ")
+                    .append(keyEnd > 0 ? line.substring(0, keyEnd) : "<continuation of the previous value>")
+                    .append(" = <value hidden>")
+                    .append(System.lineSeparator())
+                    .append("    invalid \\uXXXX escape in the value");
         }
-        caret.append("^-- invalid \\uXXXX escape");
+        return snippet.append(System.lineSeparator())
+                .append("    Hint: escape the backslash (\\\\), use a forward slash, or complete the ")
+                .append("escape with four hex digits.")
+                .toString();
+    }
 
-        return "    at line " + lineNo + ", column " + (column + 1) + ':' + System.lineSeparator()
-                + "    " + line + System.lineSeparator()
-                + "    " + caret + System.lineSeparator()
-                + "    Hint: escape the backslash (\\\\), use a forward slash, or complete the "
-                + "escape with four hex digits.";
+    /**
+     * Finds where the key of a properties entry ends: the first unescaped separator after the key.
+     *
+     * @param line the raw, non-continuation line
+     * @return the index just after the key
+     */
+    private static int keyEnd(String line) {
+        int i = 0;
+        while (i < line.length() && Character.isWhitespace(line.charAt(i))) {
+            i++;
+        }
+        while (i < line.length()) {
+            char c = line.charAt(i);
+            if (c == '\\') {
+                i += 2;
+            } else if (c == '=' || c == ':' || Character.isWhitespace(c)) {
+                return i;
+            } else {
+                i++;
+            }
+        }
+        return line.length();
     }
 
     /**
