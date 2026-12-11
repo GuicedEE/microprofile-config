@@ -7,7 +7,6 @@ import java.util.List;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Field;
 import java.lang.reflect.Parameter;
-import jakarta.enterprise.util.AnnotationLiteral;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
@@ -44,16 +43,19 @@ public class ConfigPropertyBindingAnnotationProvider implements BindingAnnotatio
                 ? property : new PropertyLiteral(property.name(), ConfigProperty.UNCONFIGURED_VALUE);
     }
 
-    private static final class PropertyLiteral extends AnnotationLiteral<ConfigProperty> implements ConfigProperty {
-        private final String name;
-        private final String defaultValue;
+    private record PropertyLiteral(String name, String defaultValue) implements ConfigProperty {
+        @Override public Class<? extends Annotation> annotationType() { return ConfigProperty.class; }
 
-        PropertyLiteral(String name, String defaultValue) {
-            this.name = name;
-            this.defaultValue = defaultValue;
+        @Override
+        public boolean equals(Object value) {
+            return value instanceof ConfigProperty property && name.equals(property.name())
+                    && defaultValue.equals(property.defaultValue());
         }
 
-        public String name() { return name; }
-        public String defaultValue() { return defaultValue; }
+        @Override
+        public int hashCode() {
+            return ((127 * "name".hashCode()) ^ name.hashCode())
+                    + ((127 * "defaultValue".hashCode()) ^ defaultValue.hashCode());
+        }
     }
 }

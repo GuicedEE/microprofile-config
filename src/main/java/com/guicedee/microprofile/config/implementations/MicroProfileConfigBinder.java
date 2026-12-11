@@ -20,6 +20,7 @@ import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.inject.ConfigProperties;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
@@ -47,14 +48,15 @@ public class MicroProfileConfigBinder extends AbstractModule implements IGuiceMo
         Set<ConfigMappings.ConfigClass> mappings = new LinkedHashSet<>();
         try {
             for (Class<?> type : Discovery.annotatedClasses(ConfigProperties.class)) {
-                bindMapping(type, ConfigProperties.Literal.NO_PREFIX, config, bound, mappings);
+                bindMapping(type, new ConfigPropertiesLiteral(ConfigProperties.UNCONFIGURED_PREFIX), config, bound, mappings);
             }
             var fields = new LinkedHashSet<>(Discovery.classesWithFieldAnnotation(ConfigProperty.class));
             fields.addAll(Discovery.classesWithFieldAnnotation(ConfigProperties.class));
             for (Class<?> owner : fields) {
                 if (owner.isAnnotationPresent(ConfigProperties.class)) continue;
                 for (Field field : owner.getDeclaredFields()) {
-                    register(field, field.getGenericType(), field.isAnnotationPresent(Inject.class), config, bound, mappings);
+                    register(field, field.getGenericType(), (field.isAnnotationPresent(Inject.class)
+                            || field.isAnnotationPresent(com.google.inject.Inject.class)), config, bound, mappings);
                 }
             }
             var owners = new LinkedHashSet<>(Discovery.classesWithParameterAnnotation(ConfigProperty.class));
@@ -69,14 +71,51 @@ public class MicroProfileConfigBinder extends AbstractModule implements IGuiceMo
             }
             ConfigMappings.registerConfigClasses(config, mappings, false);
         } catch (RuntimeException failure) {
-            throw new DeploymentException("Invalid MicroProfile Config injection: " + failure.getMessage(), failure);
+            String message = "Invalid MicroProfile Config injection: " + failure.getMessage();
+            throw CdiInjection.AVAILABLE ? CdiInjection.deploymentFailure(message, failure)
+                    : new IllegalArgumentException(message, failure);
         }
     }
 
     private static boolean isInjectionMethod(Executable method) {
-        return method.isAnnotationPresent(Inject.class) || method.isAnnotationPresent(Produces.class)
-                || Arrays.stream(method.getParameters()).anyMatch(p -> p.isAnnotationPresent(Observes.class)
-                || p.isAnnotationPresent(ObservesAsync.class) || p.isAnnotationPresent(Disposes.class));
+        return method.isAnnotationPresent(Inject.class)
+                || method.isAnnotationPresent(com.google.inject.Inject.class)
+                || CdiInjection.AVAILABLE && CdiInjection.isInjectionMethod(method);
+    }
+
+    private static final class CdiInjection {
+        private static final boolean AVAILABLE = available();
+
+        private static boolean available() {
+            try {
+                return Produces.class != null;
+            } catch (NoClassDefFoundError absent) {
+                return false;
+            }
+        }
+
+        private static boolean isInjectionMethod(Executable method) {
+            return method.isAnnotationPresent(Produces.class)
+                    || Arrays.stream(method.getParameters()).anyMatch(parameter ->
+                    parameter.isAnnotationPresent(Observes.class)
+                            || parameter.isAnnotationPresent(ObservesAsync.class)
+                            || parameter.isAnnotationPresent(Disposes.class));
+        }
+
+        private static RuntimeException deploymentFailure(String message, RuntimeException cause) {
+            return new DeploymentException(message, cause);
+        }
+    }
+
+    private record ConfigPropertiesLiteral(String prefix) implements ConfigProperties {
+        @Override public Class<? extends Annotation> annotationType() { return ConfigProperties.class; }
+
+        @Override
+        public boolean equals(Object value) {
+            return value instanceof ConfigProperties properties && prefix.equals(properties.prefix());
+        }
+
+        @Override public int hashCode() { return (127 * "prefix".hashCode()) ^ prefix.hashCode(); }
     }
 
     private void register(AnnotatedElement point, Type type, boolean validate, SmallRyeConfig config,
@@ -113,7 +152,7 @@ public class MicroProfileConfigBinder extends AbstractModule implements IGuiceMo
         if (declaration == null) return;
         String prefix = annotation.prefix().equals(ConfigProperties.UNCONFIGURED_PREFIX) ? declaration.prefix() : annotation.prefix();
         String effective = prefix.equals(ConfigProperties.UNCONFIGURED_PREFIX) ? "" : prefix;
-        var effectiveKey = Key.get(type, ConfigProperties.Literal.of(effective));
+        var effectiveKey = Key.get(type, new ConfigPropertiesLiteral(effective));
         if (bound.add(effectiveKey)) {
             mappings.add(new ConfigMappings.ConfigClass(type, effective));
             bind(effectiveKey).toProvider(() -> config.getConfigMapping(type, effective));
