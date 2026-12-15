@@ -7,11 +7,14 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Diagnostics for MicroProfile Config property files.
@@ -66,7 +69,7 @@ public final class ConfigPropertiesValidator {
      */
     public static List<String> validate(String resourceName) {
         List<String> problems = new ArrayList<>();
-        for (URL url : locate(resourceName)) {
+        for (URL url : locateResources(resourceName)) {
             describeProblem(url).ifPresent(problems::add);
         }
         return problems;
@@ -81,6 +84,18 @@ public final class ConfigPropertiesValidator {
      */
     public static Set<URL> locate(String resourceName) {
         Set<URL> urls = new LinkedHashSet<>();
+        forEachResource(resourceName, urls::add);
+        return urls;
+    }
+
+    private static List<URL> locateResources(String resourceName) {
+        // Keep the original URL handler and deduplicate without URL's DNS-backed equality.
+        Map<String, URL> urls = new LinkedHashMap<>();
+        forEachResource(resourceName, url -> urls.putIfAbsent(url.toExternalForm(), url));
+        return List.copyOf(urls.values());
+    }
+
+    private static void forEachResource(String resourceName, Consumer<URL> visit) {
         List<ClassLoader> loaders = new ArrayList<>();
         loaders.add(Thread.currentThread().getContextClassLoader());
         loaders.add(ConfigPropertiesValidator.class.getClassLoader());
@@ -93,13 +108,12 @@ public final class ConfigPropertiesValidator {
             try {
                 Enumeration<URL> found = loader.getResources(resourceName);
                 while (found.hasMoreElements()) {
-                    urls.add(found.nextElement());
+                    visit.accept(found.nextElement());
                 }
             } catch (IOException e) {
                 // a broken class path entry should never mask the real config problem
             }
         }
-        return urls;
     }
 
     /**
@@ -159,30 +173,35 @@ public final class ConfigPropertiesValidator {
                 }
             }
 
-            boolean endsWithContinuation = false;
-            int i = 0;
-            while (i < line.length()) {
-                if (line.charAt(i) != '\\') {
-                    i++;
-                    continue;
-                }
-                if (i + 1 >= line.length()) {
-                    endsWithContinuation = true;
-                    break;
-                }
-                if (line.charAt(i + 1) == 'u') {
-                    if (!isHex(line, i + 2, 4)) {
-                        return Optional.of(render(lineNo + 1, line, i, continued));
-                    }
-                    i += 6;
-                } else {
-                    // any other escape is harmless: Properties simply drops the backslash
-                    i += 2;
-                }
+            int escape = firstBadOrTrailingEscape(line);
+            if (escape >= 0 && escape < line.length() - 1) {
+                return Optional.of(render(lineNo + 1, line, escape, continued));
             }
-            continued = endsWithContinuation;
+            continued = escape >= 0;
         }
         return Optional.empty();
+    }
+
+    /** Returns the column of an invalid Unicode escape or an unpaired trailing backslash. */
+    private static int firstBadOrTrailingEscape(String line) {
+        for (int column = 0; column < line.length(); column++) {
+            if (line.charAt(column) != '\\') {
+                continue;
+            }
+            int next = column + 1;
+            if (next == line.length()) {
+                return column;
+            }
+            if (line.charAt(next) != 'u') {
+                column = next;
+            } else {
+                if (!isHex(line, next + 1, 4)) {
+                    return column;
+                }
+                column = next + 4;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -315,7 +334,7 @@ public final class ConfigPropertiesValidator {
         String[] resources = args.length == 0 ? new String[] {DEFAULT_RESOURCE} : args;
         boolean failed = false;
         for (String resource : resources) {
-            Set<URL> urls = locate(resource);
+            List<URL> urls = locateResources(resource);
             System.out.println("Scanning " + urls.size() + " occurrence(s) of " + resource);
             for (URL url : urls) {
                 Optional<String> problem = describeProblem(url);
