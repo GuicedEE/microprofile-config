@@ -81,6 +81,7 @@ class ConfigOptInLifecycleTest {
         var command = new ArrayList<String>();
         command.add(Path.of(Environment.getSystemPropertyOrEnvironment("java.home", null), "bin/java")
                 .toString());
+        ProbeCoverage.addAgent(command);
         command.add(classpath ? "-cp" : "--module-path");
         command.add(Environment.getSystemPropertyOrEnvironment("jdk.module.path", null));
         if (!classpath) command.addAll(List.of("--add-modules", "ALL-MODULE-PATH", "--module"));

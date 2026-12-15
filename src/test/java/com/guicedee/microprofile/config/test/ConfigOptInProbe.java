@@ -1,9 +1,17 @@
 package com.guicedee.microprofile.config.test;
 
+import com.google.inject.Key;
+import com.google.inject.Inject;
+import com.google.inject.TypeLiteral;
+import com.google.inject.name.Names;
 import com.guicedee.client.services.IGuiceDiscovery;
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.guicedinjection.GuiceContext;
 import com.guicedee.microprofile.config.MicroProfileConfigContext;
+import io.smallrye.config.SmallRyeConfig;
+import jakarta.inject.Provider;
+import org.eclipse.microprofile.config.inject.ConfigProperties;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.eclipse.microprofile.config.spi.Converter;
 import org.eclipse.microprofile.config.Config;
@@ -15,12 +23,13 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /** Real config integration, activated only by adding the config module and its SPI providers. */
 public class ConfigOptInProbe {
     public static class Index implements IGuiceDiscovery<Index> {
         public Collection<Class<?>> classes() {
-            return List.of(ConfigTest.class);
+            return List.of(ConfigTest.class, BindingCases.class, MappedConfig.class);
         }
     }
 
@@ -50,12 +59,71 @@ public class ConfigOptInProbe {
         }
     }
 
+    @ConfigProperties(prefix = "coverage.mapping.default")
+    public static class MappedConfig {
+        @ConfigProperty(name = "port-number", defaultValue = "17")
+        public int port;
+
+        public Optional<String> comment;
+    }
+
+    public static class BindingCases {
+        final int number;
+
+        @ConfigProperty(defaultValue = "implicit field")
+        public String implicitName;
+
+        @ConfigProperty(name = "coverage.collection", defaultValue = "4,7,4")
+        public List<Integer> list;
+
+        @ConfigProperty(name = "coverage.collection", defaultValue = "4,7,4")
+        public Set<Integer> set;
+
+        @ConfigProperty(name = "coverage.number", defaultValue = "12")
+        public Provider<Integer> provider;
+
+        @ConfigProperty(name = "coverage.number", defaultValue = "12")
+        public Supplier<Integer> supplier;
+
+        @ConfigProperty(name = "coverage.absent")
+        public OptionalInt absent;
+
+        @ConfigProperty(name = "coverage.absent")
+        public org.eclipse.microprofile.config.ConfigValue metadata;
+
+        @Inject
+        @ConfigProperties
+        public MappedConfig defaultMapping;
+
+        @Inject
+        @ConfigProperties(prefix = "coverage.mapping.override")
+        public MappedConfig overrideMapping;
+
+        String methodValue;
+
+        @Inject
+        @jakarta.inject.Inject
+        public BindingCases(@ConfigProperty(name = "coverage.number", defaultValue = "12") int number) {
+            this.number = number;
+        }
+
+        @Inject
+        public void setMethodValue(@ConfigProperty(name = "coverage.method", defaultValue = "injected") String value) {
+            methodValue = value;
+        }
+
+        public void ignored(@ConfigProperty(name = "coverage.unused") int value) {
+            throw new AssertionError("Undesignated method was called");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         boolean spi = args[0].equals("spi");
         System.setProperty("GUICEDEE_DISCOVERY_MODE", args[0]);
         System.setProperty("mp.config.profile", "develop");
         System.setProperty("smallrye.config.locations", "jrt:/java.base/sun/net/www/content-types.properties");
         System.setProperty("booleanTest", "true");
+        System.setProperty("coverage.mapping.override.port-number", "31");
         ClassLoader original = Thread.currentThread().getContextClassLoader();
         try (var resources = new URLClassLoader(
                 new java.net.URL[] {
@@ -87,6 +155,8 @@ public class ConfigOptInProbe {
                 first = config;
                 require(injector.getInstance(org.eclipse.microprofile.config.Config.class) == config,
                         "Config must resolve to the startup configuration");
+                require(injector.getInstance(SmallRyeConfig.class) == config, "SmallRye provider returned another instance");
+                verifyBindings(injector);
                 require(org.eclipse.microprofile.config.ConfigProvider.getConfig() == config,
                         "Programmatic and injected configuration must share an instance");
                 for (String kind : List.of("filesystem", "application", "microprofile"))
@@ -164,6 +234,19 @@ public class ConfigOptInProbe {
             require(MicroProfileConfigContext.getConfig() == null, "Failed startup retained config");
             require(context.existingInjector().isEmpty(), "Failed startup retained injector");
 
+            System.setProperty("coverage.number", "invalid-number");
+            try {
+                context.inject();
+                throw new AssertionError("Invalid numeric config was accepted");
+            } catch (RuntimeException expected) {
+                require(hasBindingFailure(expected),
+                        "Wrong validation failure: " + expected);
+            } finally {
+                System.clearProperty("coverage.number");
+            }
+            require(MicroProfileConfigContext.getConfig() == null, "Invalid binding retained config");
+            require(context.existingInjector().isEmpty(), "Invalid binding retained injector");
+
             var resolver = ConfigProviderResolver.instance();
             var loader = Thread.currentThread().getContextClassLoader();
             var borrowed = resolver.getBuilder().forClassLoader(loader).build();
@@ -184,6 +267,38 @@ public class ConfigOptInProbe {
         } finally {
             Thread.currentThread().setContextClassLoader(original);
         }
+    }
+
+    private static void verifyBindings(com.google.inject.Injector injector) {
+        var bean = injector.getInstance(BindingCases.class);
+        require(bean.number == 12 && "injected".equals(bean.methodValue), "Constructor or method value missing");
+        require("implicit field".equals(bean.implicitName), "Implicit field name did not resolve");
+        require(List.of(4, 7, 4).equals(bean.list), "List conversion lost order or duplicates");
+        require(List.of(4, 7).equals(new ArrayList<>(bean.set)), "Set conversion lost order or kept duplicates");
+        require(bean.absent.isEmpty() && bean.metadata.getValue() == null
+                && "coverage.absent".equals(bean.metadata.getName()), "Missing optional or metadata value");
+        var optionalKey = Key.get(new TypeLiteral<Optional<Integer>>() {}, Names.named("coverage.number"));
+        require(injector.getInstance(optionalKey).isEmpty(), "Named lookup inherited an injection-site default");
+        require(bean.defaultMapping.port == 17 && bean.defaultMapping.comment.isEmpty(), "Declared config prefix");
+        require(bean.overrideMapping.port == 31, "Injection-site prefix did not override the declaration");
+        require(bean.provider.get() == 12 && bean.supplier.get() == 12, "Dynamic default did not resolve");
+        System.setProperty("coverage.number", "23");
+        try {
+            require(bean.number == 12 && bean.provider.get() == 23 && bean.supplier.get() == 23,
+                    "Dynamic lookup did not read the current value");
+            require(injector.getInstance(optionalKey).equals(Optional.of(23)), "Named optional missed a present value");
+        } finally {
+            System.clearProperty("coverage.number");
+        }
+    }
+
+    private static boolean hasBindingFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (message != null && message.contains("Invalid MicroProfile Config injection")
+                    && message.contains("coverage.number")) return true;
+        }
+        return false;
     }
 
     private static void awaitStartup(GuiceContext<?> context) throws Exception {

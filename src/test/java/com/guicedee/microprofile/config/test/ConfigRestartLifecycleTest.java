@@ -48,6 +48,7 @@ class ConfigRestartLifecycleTest {
         Files.createDirectories(output.getParent());
         var command = new ArrayList<String>();
         command.add(Path.of(Environment.getSystemPropertyOrEnvironment("java.home", null), "bin/java").toString());
+        ProbeCoverage.addAgent(command);
         // Most verbose logging: the credential assertions below must hold at trace level too.
         command.add("-Dguicedee.trace=true");
         command.add("-Dguicedee.debug=true");

@@ -15,13 +15,19 @@ module com.guicedee.microprofile.config.test {
             com.guicedee.microprofile.config.test.ConfigRestartProbe.RestartInterceptorFactory;
 
     requires io.github.classgraph;
+    requires jakarta.inject;
+    requires java.management;
     requires org.junit.jupiter.api;
     requires static lombok;
 
     exports com.guicedee.microprofile.config.test to
-            com.google.guice;
+            com.google.guice,
+            io.smallrye.config.core;
 
     opens com.guicedee.microprofile.config.test to
             org.junit.platform.commons,
-            com.google.guice;
+            com.google.guice,
+            io.smallrye.config.core;
+
+    uses com.google.inject.gee.NamedAnnotationProvider;
 }

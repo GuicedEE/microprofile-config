@@ -14,6 +14,7 @@ import java.net.URLStreamHandler;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
@@ -156,9 +157,13 @@ class ConfigPropertiesValidatorTest {
         Path stderr = tempDirectory.resolve("stderr.txt");
         String validatorClasses = Path.of(ConfigPropertiesValidator.class.getProtectionDomain()
                 .getCodeSource().getLocation().toURI()).toString();
-        var process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+        var command = new ArrayList<String>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        ProbeCoverage.addAgent(command);
+        command.addAll(List.of(
                 "-cp", validatorClasses + java.io.File.pathSeparator + tempDirectory,
-                ConfigPropertiesValidator.class.getName(), "valid.properties", "invalid.properties")
+                ConfigPropertiesValidator.class.getName(), "valid.properties", "invalid.properties"));
+        var process = new ProcessBuilder(command)
                 .redirectOutput(stdout.toFile())
                 .redirectError(stderr.toFile())
                 .start();
