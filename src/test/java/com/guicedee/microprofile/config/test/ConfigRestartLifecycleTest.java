@@ -85,7 +85,7 @@ class ConfigRestartLifecycleTest {
     }
 
     /**
-     * The module path of this test run. With {@code -Dpackaged.jar=target/config-2.7.0-SNAPSHOT.jar} the
+     * The module path of this test run. With {@code -Dpackaged.jar=target/config-2.7.0.jar} the
      * packaged artifact replaces {@code target/classes}, so the same probe checks the JAR's descriptor and
      * {@code META-INF/services} instead of the build directory.
      */

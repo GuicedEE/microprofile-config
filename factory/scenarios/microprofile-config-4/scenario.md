@@ -21,7 +21,7 @@
 
 At the repository root, `git rev-parse HEAD` returned `da746643f7b8f9bf7b774c84f4501c1c16874927`. Inspection of `.sonarlint/connectedMode.json` and `.github/workflows/build.yml` found the stated project key, but this does not establish a refreshed analysis (S1). Inspection of the POM, workflow and existing tests alone did not provide the CI import, comparable counters or issue evidence required by S2–S5. These inspections cannot pass the acceptance checks at base.
 
-The root command `mvn -o '-Dmaven.repo.local=factory/scenarios/microprofile-config-4/fixtures/m2' verify` exited 1 before project execution: the isolated empty repository did not contain `guiced.net:parent:pom:2.7.0-SNAPSHOT`. No tests or JaCoCo report ran. This is an isolated dependency-resolution limitation, not evidence that the ordinary build fails. S3 and S5 are blocked at base; S2 and S4 lack measurable local results. No coverage improvement or gate result is claimed.
+The root command `mvn -o '-Dmaven.repo.local=factory/scenarios/microprofile-config-4/fixtures/m2' verify` exited 1 before project execution: the isolated empty repository did not contain `com.guicedee:parent:pom:2.7.0`. No tests or JaCoCo report ran. This is an isolated dependency-resolution limitation, not evidence that the ordinary build fails. S3 and S5 are blocked at base; S2 and S4 lack measurable local results. No coverage improvement or gate result is claimed.
 
 ## Gaps
 
